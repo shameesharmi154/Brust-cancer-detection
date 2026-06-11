@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Brust Cancer Detection — Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
+    rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #050810;
+      --card: rgba(13, 17, 35, 0.7);
+      --card-hover: rgba(13, 17, 35, 0.9);
+      --border: rgba(255, 255, 255, 0.08);
+      --blue: #4fc3f7;
+      --purple: #ce93d8;
+      --green: #69f0ae;
+      --red: #ef9a9a;
+      --orange: #ffb74d;
+      --text: #e8eaf0;
+      --muted: #7986a0;
+      --font: 'Inter', sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
+      display: flex;
+      height: 100vh;
+      background-image:
+        radial-gradient(circle at 15% 50%, rgba(79, 195, 247, 0.06), transparent 25%),
+        radial-gradient(circle at 85% 30%, rgba(206, 147, 216, 0.06), transparent 25%);
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    /* ───────────────────────────────────────────────────────── SIDEBAR */
+    .sidebar {
+      width: 280px;
+      background: rgba(5, 8, 16, 0.7);
+      backdrop-filter: blur(20px);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      z-index: 10;
+      transition: .3s;
+    }
+
+    .brand {
+      padding: 1.5rem;
+      font-size: 1.25rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand span {
+      background: linear-gradient(135deg, var(--blue), var(--purple));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .user-card {
+      padding: 1.5rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .user-avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(79, 195, 247, 0.2), rgba(206, 147, 216, 0.2));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+      border: 1px solid var(--border);
+    }
+
+    .nav-links {
+      padding: 1.5rem 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      flex: 1;
+      overflow-y: auto;
+    }
+
+    .nav-item {
+      padding: 12px 16px;
+      border-radius: 12px;
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      transition: .25s;
+    }
+
+    .nav-item:hover,
+    .nav-item.active {
+      background: rgba(79, 195, 247, 0.1);
+      color: var(--blue);
+    }
+
+    .logout-btn {
+      margin: 1rem;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(239, 154, 154, 0.2);
+      background: rgba(239, 154, 154, 0.05);
+      color: var(--red);
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      transition: .25s;
+    }
+
+    .logout-btn:hover {
+      background: rgba(239, 154, 154, 0.15);
+    }
+
+    /* ───────────────────────────────────────────────────────── MAIN CONTENT */
+    .main-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .topbar {
+      height: 72px;
+      background: rgba(5, 8, 16, 0.5);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      padding: 0 2rem;
+      justify-content: space-between;
+    }
+
+    .page-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .content-area {
+      flex: 1;
+      padding: 2rem;
+      overflow-y: auto;
+    }
+
+    .view-section {
+      display: none;
+      animation: fadeIn 0.4s ease-out forwards;
+    }
+
+    .view-section.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* ───────────────────────────────────────────────────────── GRIDS & CARDS */
+    .grid-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.5rem;
+      backdrop-filter: blur(10px);
+      transition: .3s;
+    }
+
+    .card:hover {
+      background: var(--card-hover);
+      border-color: rgba(255, 255, 255, 0.15);
+      transform: translateY(-2px);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+    }
+
+    .card-title {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      margin-bottom: 1rem;
+    }
+
+    .stat-val {
+      font-size: 2.5rem;
+      font-weight: 900;
+      background: linear-gradient(135deg, var(--blue), var(--purple));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th {
+      text-align: left;
+      padding: 1rem;
+      border-bottom: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+    }
+
+    td {
+      padding: 1rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+      font-size: 0.9rem;
+    }
+
+    tr:hover td {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .badge {
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      display: inline-block;
+    }
+
+    .badge.high {
+      background: rgba(239, 154, 154, 0.2);
+      color: var(--red);
+    }
+
+    .badge.low {
+      background: rgba(105, 240, 174, 0.2);
+      color: var(--green);
+    }
+
+    .badge.medium {
+      background: rgba(255, 183, 77, 0.2);
+      color: var(--orange);
+    }
+
+    /* ───────────────────────────────────────────────────────── FORMS & INPUTS */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+    }
+
+    .form-group {
+      margin-bottom: 1.25rem;
+    }
+
+    .form-group label {
+      display: block;
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+      text-transform: uppercase;
+    }
+
+    .form-input {
+      width: 100%;
+      padding: 12px 14px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-size: 0.95rem;
+      outline: none;
+      transition: .2s;
+    }
+
+    .form-input:focus {
+      border-color: var(--blue);
+      background: rgba(79, 195, 247, 0.05);
+    }
+
+    .btn {
+      padding: 12px 24px;
+      border-radius: 10px;
+      border: none;
+      background: linear-gradient(135deg, var(--blue), var(--purple));
+      color: #050810;
+      font-weight: 700;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: .25s;
+      box-shadow: 0 4px 15px rgba(79, 195, 247, 0.2);
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(79, 195, 247, 0.4);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* ───────────────────────────────────────────────────────── CHAT & AI */
+    .chat-container {
+      display: flex;
+      flex-direction: column;
+      height: 70vh;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    .chat-messages {
+      flex: 1;
+      padding: 1.5rem;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .msg {
+      max-width: 80%;
+      display: flex;
+      gap: 1rem;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .msg.user {
+      align-self: flex-end;
+      flex-direction: row-reverse;
+    }
+
+    .msg-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      background: rgba(255, 255, 255, 0.1);
+      flex-shrink: 0;
+    }
+
+    .msg.bot .msg-avatar {
+      background: linear-gradient(135deg, var(--blue), var(--purple));
+      color: #000;
+    }
+
+    .msg-bubble {
+      padding: 1rem 1.25rem;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      font-size: 0.95rem;
+      line-height: 1.5;
+    }
+
+    .msg.user .msg-bubble {
+      background: rgba(79, 195, 247, 0.15);
+      border-color: rgba(79, 195, 247, 0.3);
+      border-top-right-radius: 4px;
+    }
+
+    .msg.bot .msg-bubble {
+      background: rgba(206, 147, 216, 0.1);
+      border-color: rgba(206, 147, 216, 0.2);
+      border-top-left-radius: 4px;
+    }
+
+    .chat-input-area {
+      padding: 1.25rem;
+      background: rgba(5, 8, 16, 0.6);
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .chat-input {
+      flex: 1;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 12px 20px;
+      color: var(--text);
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    .chat-input:focus {
+      border-color: var(--blue);
+    }
+
+    .action-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      font-size: 1.2rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: .2s;
+    }
+
+    .action-btn:hover {
+      background: rgba(79, 195, 247, 0.2);
+      color: var(--blue);
+    }
+
+    .action-btn.recording {
+      background: rgba(239, 154, 154, 0.3);
+      color: var(--red);
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0% {
+        box-shadow: 0 0 0 0 rgba(239, 154, 154, 0.4);
+      }
+
+      70% {
+        box-shadow: 0 0 0 10px rgba(239, 154, 154, 0);
+      }
+
+      100% {
+        box-shadow: 0 0 0 0 rgba(239, 154, 154, 0);
+      }
+    }
+
+    /* Helper Utilities */
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+    }
+
+    .status::before {
+      content: '';
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .status.active::before {
+      background: var(--green);
+    }
+
+    .status.inactive::before {
+      background: var(--red);
+    }
+
+    .file-input-wrapper {
+      position: relative;
+      overflow: hidden;
+      display: inline-block;
+    }
+
+    .file-input-wrapper input[type="file"] {
+      position: absolute;
+      left: 0;
+      top: 0;
+      opacity: 0;
+      cursor: pointer;
+      height: 100%;
+    }
+
+    .loading-spinner {
+      width: 20px;
+      height: 20px;
+      border: 3px solid rgba(255, 255, 255, 0.3);
+      border-radius: 50%;
+      border-top-color: var(--blue);
+      animation: spin 1s ease-in-out infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="sidebar" id="sidebar">
+    <div class="brand">
+      🤖 <span>Brust AI Detection</span>
+    </div>
+    <div class="user-card">
+      <div class="user-avatar" id="roleIcon">👤</div>
+      <div>
+        <div style="font-weight:700;font-size:0.95rem" id="userFullName">Welcome</div>
+        <div style="font-size:0.75rem;color:var(--muted);text-transform:uppercase" id="userRole">Loading...</div>
+      </div>
+    </div>
+    <div class="nav-links" id="navLinks">
+      <!-- Dynamic list populated by JS -->
+    </div>
+    <button class="logout-btn" onclick="logout()">Logout</button>
+  </div>
+
+  <div class="main-content">
+    <div class="topbar">
+      <div class="page-title" id="topTitle">Dashboard</div>
+      <div style="font-size:0.85rem;color:var(--muted)">Advanced AI & Quantum Hybrid System</div>
+    </div>
+    <div class="content-area" id="contentArea">
+      <!-- Views injected here -->
+    </div>
+  </div>
+
+  <script>
+    // ═══════════════════════════════════════════════════════ STATE
+    let currentUser = null;
+    let mediaRecorder = null;
+    let audioChunks = [];
+
+    // ═══════════════════════════════════════════════════════ INIT
+    async function init() {
+      try {
+        const r = await fetch('/api/auth/me');
+        if (!r.ok) { window.location.href = '/'; return; }
+        currentUser = await r.json();
+        document.getElementById('userFullName').textContent = currentUser.full_name;
+        document.getElementById('userRole').textContent = currentUser.role;
+
+        const roleIcons = { patient: '💊', doctor: '🩺', admin: '👑', staff: '🗂️' };
+        document.getElementById('roleIcon').textContent = roleIcons[currentUser.role] || '👤';
+
+        buildNav(currentUser.role);
+      } catch (e) {
+        window.location.href = '/';
+      }
+    }
+
+    // ═══════════════════════════════════════════════════════ NAV & ROUTES
+    const ROUTES = {
+      patient: [
+        { id: 'p_dashboard', label: '📊 Overview', render: r_patientDashboard },
+        { id: 'p_chat', label: '🤖 AI Chatbot', render: r_chat },
+        { id: 'p_appointments', label: '📅 Appointments', render: r_appointments }
+      ],
+      doctor: [
+        { id: 'd_dashboard', label: '📊 Overview', render: r_doctorDashboard },
+        { id: 'd_predict', label: '🧠 Run Prediction', render: r_doctorPredict },
+        { id: 'd_appointments', label: '📅 Appointments', render: r_appointments }
+      ],
+      staff: [
+        { id: 's_dashboard', label: '📊 Overview', render: r_staffDashboard },
+        { id: 's_appointments', label: '📅 All Appointments', render: r_appointments }
+      ],
+      admin: [
+        { id: 'a_dashboard', label: '📊 Statistics', render: r_adminDashboard },
+        { id: 'a_users', label: '👥 User Management', render: r_adminUsers },
+        { id: 'a_logs', label: '📋 System Logs', render: r_adminLogs }
+      ]
+    };
+
+    function buildNav(role) {
+      const links = ROUTES[role] || [];
+      const nav = document.getElementById('navLinks');
+      nav.innerHTML = links.map((lnk, i) =>
+        `<div class="nav-item ${i === 0 ? 'active' : ''}" onclick="switchView('${lnk.id}')" data-target="${lnk.id}">
+           ${lnk.label}
+         </div>`
+      ).join('');
+      if (links.length) switchView(links[0].id);
+    }
+
+    function switchView(viewId) {
+      document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+      const activeNav = document.querySelector(`.nav-item[data-target="${viewId}"]`);
+      if (activeNav) activeNav.classList.add('active');
+
+      const route = ROUTES[currentUser.role].find(r => r.id === viewId);
+      if (route) {
+        document.getElementById('topTitle').textContent = route.label;
+        document.getElementById('contentArea').innerHTML = '<div class="loading-spinner" style="margin:2rem auto"></div>';
+        route.render();
+      }
+    }
+
+    async function logout() {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      window.location.href = '/';
+    }
+
+    // ═══════════════════════════════════════════════════════ PATIENT VIEWS
+    async function r_patientDashboard() {
+      const area = document.getElementById('contentArea');
+      try {
+        const [r1, r2] = await Promise.all([fetch('/api/patient/profile'), fetch('/api/patient/predictions')]);
+        const d1 = await r1.json();
+        const d2 = await r2.json();
+
+        let preds = d2.predictions || [];
+        let phtml = preds.length ? preds.map(p => `
+          <tr>
+            <td>${p.created_at.split(' ')[0]}</td>
+            <td><span class="badge ${p.risk_level === 'HIGH' ? 'high' : 'low'}">${p.risk_level} Risk</span></td>
+            <td><span class="badge ${p.classical_pred === 0 ? 'high' : 'low'}">${p.classical_pred === 0 ? 'Malignant' : 'Benign'}</span></td>
+            <td>${(p.classical_conf * 100).toFixed(1)}%</td>
+          </tr>
+        `).join('') : '<tr><td colspan="4">No predictions found yet.</td></tr>';
+
+        area.innerHTML = `
+          <div class="grid-cards">
+            <div class="card">
+              <div class="card-title">Patient Profile</div>
+              <div style="font-size:1.5rem;font-weight:800;margin-bottom:0.5rem">${d1.user.full_name}</div>
+              <div style="color:var(--muted)">Username: ${d1.user.username}</div>
+              <div style="color:var(--muted)">Email: ${d1.user.email}</div>
+            </div>
+            <div class="card">
+              <div class="card-title">Total Scans</div>
+              <div class="stat-val">${preds.length}</div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">Prediction History</div>
+            <table>
+              <tr><th>Date</th><th>Risk Level</th><th>Diagnosis Result</th><th>Confidence</th></tr>
+              ${phtml}
+            </table>
+          </div>
+        `;
+      } catch (e) { area.innerHTML = 'Error loading dashboard.'; }
+    }
+
+    // ═══════════════════════════════════════════════════════ DOCTOR VIEWS
+    async function r_doctorDashboard() {
+      const area = document.getElementById('contentArea');
+      try {
+        const r = await fetch('/api/doctor/patients');
+        const d = await r.json();
+        const pats = d.patients || [];
+        area.innerHTML = `
+          <div class="grid-cards">
+            <div class="card">
+              <div class="card-title">Total Patients</div>
+              <div class="stat-val">${pats.length}</div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">My Patients</div>
+            <table>
+              <tr><th>Name</th><th>Email</th><th>Phone</th><th>Status</th></tr>
+              ${pats.map(p => `
+                <tr>
+                  <td><strong>${p.full_name}</strong></td>
+                  <td>${p.email}</td>
+                  <td>${p.phone || '-'}</td>
+                  <td><span class="status ${p.is_active ? 'active' : 'inactive'}">${p.is_active ? 'Active' : 'Disabled'}</span></td>
+                </tr>
+              `).join('')}
+            </table>
+          </div>
+        `;
+      } catch (e) { area.innerHTML = 'Error loading dashboard.'; }
+    }
+
+    async function r_doctorPredict() {
+      const area = document.getElementById('contentArea');
+      try {
+        const [r1, r2] = await Promise.all([fetch('/api/features'), fetch('/api/doctor/patients')]);
+        const fd = await r1.json();
+        const pd = await r2.json();
+
+        area.innerHTML = `
+          <div style="display:grid;grid-template-columns:1fr 350px;gap:2rem">
+            <div class="card">
+              <div class="card-title">Patient Analysis Data</div>
+              <div class="form-group">
+                <label>Select Patient</label>
+                <select id="pred_patient" class="form-input">
+                  ${pd.patients.map(p => `<option value="${p.id}">${p.full_name}</option>`).join('')}
+                </select>
+              </div>
+              <div class="form-grid" id="featuresGrid">
+                ${fd.features.slice(0, 10).map(f => `
+                  <div class="form-group">
+                    <label>${f.name.substring(0, 15)}</label>
+                    <input type="number" step="any" class="form-input" id="feat_${f.key}" data-key="${f.key}" value="${f.mean}" />
+                  </div>
+                `).join('')}
+              </div>
+              <button class="btn" style="margin-top:1rem" onclick="submitPrediction()">🔍 Run AI Prediction</button>
+            </div>
+            <div class="card" id="predResult" style="display:none">
+              <div class="card-title">Result</div>
+              <div id="resData"></div>
+            </div>
+          </div>
+        `;
+      } catch (e) { area.innerHTML = 'Models might be training. Try again.'; }
+    }
+
+    async function submitPrediction() {
+      const btn = event.target;
+      btn.disabled = true; btn.textContent = 'Running...';
+      const payload = {
+        patient_id: document.getElementById('pred_patient').value,
+        features: {}, notes: "Processed via AI Agent"
+      };
+      document.querySelectorAll('#featuresGrid input').forEach(inp => {
+        payload.features[inp.dataset.key] = parseFloat(inp.value) || 0;
+      });
+
+      try {
+        const r = await fetch('/api/doctor/predict', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const d = await r.json();
+        const res = document.getElementById('predResult');
+        res.style.display = 'block';
+        document.getElementById('resData').innerHTML = `
+          <div style="font-size:1.5rem;font-weight:800;color:${d.prediction_raw === 0 ? 'var(--red)' : 'var(--green)'};margin-bottom:1rem">
+            ${d.prediction} DIAGNOSIS
+          </div>
+          <div style="margin-bottom:1rem">Confidence: <strong>${(d.confidence * 100).toFixed(1)}%</strong></div>
+          <div style="font-weight:600;margin-bottom:0.5rem">Recommendations:</div>
+          <ul style="padding-left:1.5rem;font-size:0.85rem;color:var(--muted)">
+            ${d.recommendations.map(x => `<li style="margin-bottom:0.4rem">${x}</li>`).join('')}
+          </ul>
+          <hr style="border:0.5px solid var(--border);margin:1rem 0">
+          <button class="btn" style="width:100%;background:linear-gradient(135deg, var(--purple), var(--blue));" onclick="getAIExplanation('${d.prediction}', ${JSON.stringify(payload.features)})">✨ Explain with Google AI</button>
+          <div id="aiExplanation" style="margin-top:1.25rem;font-size:0.85rem;color:var(--text);line-height:1.6;display:none;background:rgba(255,255,255,0.03);padding:1rem;border-radius:10px;border:1px solid var(--border)"></div>
+        `;
+      } catch (e) { alert("Error generating prediction"); }
+      btn.disabled = false; btn.textContent = '🔍 Run AI Prediction';
+    }
+
+    async function getAIExplanation(result, features) {
+      const el = document.getElementById('aiExplanation');
+      el.style.display = 'block';
+      el.innerHTML = '<div class="loading-spinner" style="scale:0.8"></div> Thinking...';
+      try {
+        const r = await fetch('/api/ai/explain_diagnosis', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ result, features })
+        });
+        const d = await r.json();
+        el.innerHTML = `<strong>Google AI Analysis:</strong><br>${d.explanation.replace(/\n/g, '<br>')}`;
+      } catch (e) { el.innerHTML = 'AI explanation unavailable at this time.'; }
+    }
+
+    // ═══════════════════════════════════════════════════════ ADMIN VIEWS
+    async function r_adminDashboard() {
+      const area = document.getElementById('contentArea');
+      try {
+        const r = await fetch('/api/admin/stats');
+        const s = await r.json();
+        area.innerHTML = `
+          <div class="grid-cards">
+             <div class="card"><div class="card-title">Total Users</div><div class="stat-val">${s.total_users}</div></div>
+             <div class="card"><div class="card-title">Total Predictions</div><div class="stat-val">${s.total_predictions}</div></div>
+             <div class="card"><div class="card-title">Total Appointments</div><div class="stat-val">${s.total_appointments}</div></div>
+             <div class="card"><div class="card-title">AI Chat Interactions</div><div class="stat-val">${s.total_chats}</div></div>
+          </div>
+        `;
+      } catch (e) { area.innerHTML = 'Error loading stats'; }
+    }
+
+    async function r_adminUsers() {
+      const area = document.getElementById('contentArea');
+      try {
+        const r = await fetch('/api/admin/users');
+        const d = await r.json();
+        area.innerHTML = `
+          <div class="card">
+            <div class="card-title">System Users</div>
+            <table>
+              <tr><th>Name</th><th>Username</th><th>Role</th><th>Status</th><th>Action</th></tr>
+              ${d.users.map(u => `
+                <tr>
+                  <td><strong>${u.full_name}</strong></td>
+                  <td>${u.username}</td>
+                  <td><span class="badge ${u.role === 'admin' ? 'high' : 'low'}">${u.role.toUpperCase()}</span></td>
+                  <td id="usrSts_${u.id}"><span class="status ${u.is_active ? 'active' : 'inactive'}">${u.is_active ? 'Active' : 'Disabled'}</span></td>
+                  <td>
+                    ${u.role !== 'admin' ? `<button class="btn" style="padding:6px 12px;font-size:0.75rem" onclick="toggleUser(${u.id})">Toggle Status</button>` : '-'}
+                  </td>
+                </tr>
+              `).join('')}
+            </table>
+          </div>
+        `;
+      } catch (e) { area.innerHTML = 'Error loading users'; }
+    }
+
+    async function toggleUser(uid) {
+      await fetch('/api/admin/toggle_user', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user_id: uid }) });
+      r_adminUsers();
+    }
+
+    async function r_adminLogs() {
+      const area = document.getElementById('contentArea');
+      try {
+        const r = await fetch('/api/admin/logs');
+        const d = await r.json();
+        area.innerHTML = `
+          <div class="card">
+            <div class="card-title">System Logs</div>
+            <table>
+              <tr><th>Time</th><th>User</th><th>Action</th><th>IP</th></tr>
+              ${d.logs.map(l => `
+                <tr>
+                  <td style="font-size:0.8rem;color:var(--muted)">${l.created_at}</td>
+                  <td>${l.username || 'System'}</td>
+                  <td>${l.action}</td>
+                  <td style="font-size:0.8rem">${l.ip_address}</td>
+                </tr>
+              `).join('')}
+            </table>
+          </div>
+        `;
+      } catch (e) { area.innerHTML = 'Error loading logs'; }
+    }
+
+    // ═══════════════════════════════════════════════════════ STAFF VIEWS
+    async function r_staffDashboard() {
+      r_appointments();
+    }
+
+    async function r_appointments() {
+      const area = document.getElementById('contentArea');
+      try {
+        const r = await fetch('/api/appointments');
+        const d = await r.json();
+        const appts = d.appointments || [];
+
+        area.innerHTML = `
+          <div class="card" id="aptCard">
+            <div class="card-title">Appointments Schedule</div>
+            ${currentUser.role === 'patient' ? '<button class="btn" style="margin-bottom:1rem" onclick="showAptForm()">+ Book Appointment</button>' : ''}
+            <table>
+              <tr><th>Date & Time</th><th>Patient</th><th>Doctor</th><th>Status</th>${['staff', 'doctor'].includes(currentUser.role) ? '<th>Actions</th>' : ''}</tr>
+              ${appts.map(a => `
+                <tr style="border-bottom:none">
+                  <td style="padding-bottom:0px"><strong>${a.appointment_date}</strong> <span style="color:var(--muted)">${a.appointment_time}</span></td>
+                  <td style="padding-bottom:0px">${a.patient_name || (currentUser.role === 'patient' ? 'You' : '-')}</td>
+                  <td style="padding-bottom:0px">${a.doctor_name || (currentUser.role === 'doctor' ? 'You' : '-')}</td>
+                  <td style="padding-bottom:0px"><span class="badge ${a.status === 'scheduled' ? 'medium' : (a.status === 'completed' ? 'low' : 'high')}">${a.status.toUpperCase()}</span></td>
+                  ${['staff', 'doctor'].includes(currentUser.role) ? `
+                    <td style="padding-bottom:0px">
+                      ${a.status === 'scheduled' ? `<button class="action-btn" style="width:30px;height:30px;font-size:0.8rem" onclick="updateApt(${a.id}, 'completed')">✅</button>` : '-'}
+                    </td>
+                  ` : ''}
+                </tr>
+                <tr>
+                  <td colspan="${['staff', 'doctor'].includes(currentUser.role) ? '5' : '4'}" style="padding-top:4px;padding-bottom:1.5rem">
+                     <div style="font-size:0.8rem;color:var(--muted);margin-bottom:0.4rem"><strong>Reason:</strong> ${a.reason || 'Not specified'}</div>
+                     ${a.notes ? `<div style="font-size:0.8rem;background:rgba(206,147,216,0.1);border:1px solid rgba(206,147,216,0.2);padding:8px 12px;border-radius:8px;color:var(--text)"><strong style="color:var(--purple)">🤖 Gemini AI Advance Read:</strong> ${a.notes}</div>` : ''}
+                  </td>
+                </tr>
+              `).join('')}
+            </table>
+          </div>
+          <div class="card" id="aptForm" style="display:none">
+             <div class="card-title">Book New Appointment</div>
+             <div class="form-grid">
+               <div class="form-group"><label>Doctor ID</label><input type="number" id="aptDoc" class="form-input" placeholder="Enter Doctor ID (e.g. 2)"></div>
+               <div class="form-group"><label>Date</label><input type="date" id="aptDate" class="form-input"></div>
+               <div class="form-group"><label>Time</label><input type="time" id="aptTime" class="form-input"></div>
+               <div class="form-group"><label>Reason</label><input type="text" id="aptReason" class="form-input" placeholder="Routine checkup"></div>
+             </div>
+             <button class="btn" onclick="submitApt()">Submit Appointment</button>
+             <button class="btn" style="background:transparent;border:1px solid var(--border);color:var(--text)" onclick="r_appointments()">Cancel</button>
+          </div>
+        `;
+      } catch (e) { area.innerHTML = 'Error loading appointments'; }
+    }
+
+    function showAptForm() {
+       document.getElementById('aptCard').style.display = 'none';
+       document.getElementById('aptForm').style.display = 'block';
+    }
+
+    async function submitApt() {
+       const b = {
+          doctor_id: document.getElementById('aptDoc').value,
+          date: document.getElementById('aptDate').value,
+          time: document.getElementById('aptTime').value,
+          reason: document.getElementById('aptReason').value
+       };
+       if (!b.doctor_id || !b.date || !b.time) return alert("Fill required fields");
+       await fetch('/api/appointments', { method: 'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(b) });
+       r_appointments();
+    }
+
+    async function updateApt(id, st) {
+      await fetch(`/api/appointments/${id}/status`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: st }) });
+      r_appointments();
+    }
+
+    // ═══════════════════════════════════════════════════════ CHATBOT & AI (PATIENT)
+    function r_chat() {
+      const area = document.getElementById('contentArea');
+      area.innerHTML = `
+        <div class="chat-container">
+          <div class="chat-messages" id="chatWindow">
+             <div class="msg bot">
+                 <div class="msg-avatar">🤖</div>
+                 <div class="msg-bubble">👋 Hello! I'm your Brust Cancer Detection Assistant using Google Gemini AI. I can analyze medical reports, listen to voice comments, and answer cancer-related queries.</div>
+             </div>
+          </div>
+          <div class="chat-input-area">
+             <div class="file-input-wrapper">
+                <button class="action-btn">📎</button>
+                <input type="file" id="reportFile" accept="image/*,.pdf" onchange="uploadReport()" />
+             </div>
+             <button class="action-btn" id="btnVoice" onclick="toggleVoice()">🎤</button>
+             <input type="text" class="chat-input" id="chatInput" placeholder="Ask a question or upload a medical report..." onkeydown="if(event.key==='Enter') sendChat()"/>
+             <button class="action-btn" style="background:linear-gradient(135deg, var(--blue), var(--purple));color:#000" onclick="sendChat()">➤</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function appendChat(role, html) {
+      const cw = document.getElementById('chatWindow');
+      const d = document.createElement('div');
+      d.className = `msg ${role}`;
+      d.innerHTML = `<div class="msg-avatar">${role === 'bot' ? '🤖' : '👤'}</div><div class="msg-bubble">${html}</div>`;
+      cw.appendChild(d);
+      cw.scrollTop = cw.scrollHeight;
+    }
+
+    async function sendChat() {
+      const inp = document.getElementById('chatInput');
+      const val = inp.value.trim();
+      if (!val) return;
+      inp.value = '';
+      appendChat('user', val);
+      try {
+        const r = await fetch('/api/chatbot', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: val }) });
+        const d = await r.json();
+        const fmtd = (d.response || '').replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+        appendChat('bot', fmtd || 'No response');
+      } catch (e) { appendChat('bot', '❌ Error connecting to AI agent.'); }
+    }
+
+    async function uploadReport() {
+      const file = document.getElementById('reportFile').files[0];
+      if (!file) return;
+      appendChat('user', `<em>Uploaded: ${file.name}</em>`);
+      const fd = new FormData();
+      fd.append('file', file);
+      try {
+        const r = await fetch('/api/upload_report', { method: 'POST', body: fd });
+        const d = await r.json();
+        if (d.error) appendChat('bot', `❌ Error: ${d.error}`);
+        else appendChat('bot', `<strong>Report Analysis:</strong><br>${d.analysis.replace(/\n/g, '<br>')}`);
+      } catch (e) { appendChat('bot', '❌ Error analyzing report.'); }
+      document.getElementById('reportFile').value = '';
+    }
+
+    async function toggleVoice() {
+      const btn = document.getElementById('btnVoice');
+      if (mediaRecorder && mediaRecorder.state === 'recording') {
+        mediaRecorder.stop();
+        btn.classList.remove('recording');
+      } else {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          mediaRecorder = new MediaRecorder(stream);
+          audioChunks = [];
+          mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+          mediaRecorder.onstop = async () => {
+            appendChat('user', '<em>🎤 Voice message sent</em>');
+            const blob = new Blob(audioChunks, { type: 'audio/wav' });
+            const fd = new FormData();
+            fd.append('file', blob, 'voice.wav');
+            try {
+              const r = await fetch('/api/voice_comment', { method: 'POST', body: fd });
+              const d = await r.json();
+              if (d.error) appendChat('bot', `❌ Error: ${d.error}`);
+              else appendChat('bot', `<strong>Voice Assistant:</strong><br>${d.response.replace(/\n/g, '<br>')}`);
+            } catch (e) { appendChat('bot', '❌ Error processing voice.'); }
+            stream.getTracks().forEach(t => t.stop());
+          };
+          mediaRecorder.start();
+          btn.classList.add('recording');
+        } catch (e) { alert("Microphone access denied or unavailable."); }
+      }
+    }
+
+    // Initialize the app upon load
+    window.onload = init;
+  </script>
+</body>
+
+</html>

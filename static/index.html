@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Brust Cancer Detection</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
+  <style>
+    :root {
+      --bg-main: #050810;
+      --bg-card: rgba(13, 17, 35, 0.7);
+      --bg-glass: rgba(255, 255, 255, 0.02);
+      --border: rgba(255, 255, 255, 0.08);
+      --accent-blue: #4fc3f7;
+      --accent-purple: #ce93d8;
+      --accent-green: #69f0ae;
+      --accent-red: #ef9a9a;
+      --classical: #4fc3f7;
+      --quantum: #ce93d8;
+      --text-main: #e8eaf0;
+      --text-muted: #7986a0;
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', sans-serif; background: var(--bg-main); color: var(--text-main); line-height: 1.5; }
+    
+    header { height: 72px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 2rem; background: rgba(5,8,16,0.8); backdrop-filter: blur(10px); position: sticky; top: 0; z-index: 100; }
+    .logo { font-size: 1.25rem; font-weight: 800; display: flex; align-items: center; gap: 0.5rem; }
+    .logo-icon { font-size: 1.5rem; }
+    .header-badge { border: 1px solid var(--border); background: var(--bg-glass); padding: 4px 12px; border-radius: 20px; font-size: 0.75rem; letter-spacing: 0.05em; font-weight: 600; margin-left:1rem; }
+    .status-bar { display: flex; align-items: center; gap: 0.75rem; font-size: 0.85rem; font-weight: 600; color: var(--text-muted); }
+    .status-dot { width: 10px; height: 10px; border-radius: 50%; background: #424242; }
+    .status-dot.training { background: var(--accent-blue); animation: blink 1s infinite alternate; }
+    .status-dot.ready { background: var(--accent-green); }
+    .status-dot.error { background: var(--accent-red); }
+    @keyframes blink { to { opacity: 0.3; } }
+
+    .app-layout { max-width: 1200px; margin: 2rem auto; padding: 0 1rem; }
+    .tabs-bar { display: flex; gap: 0.5rem; margin-bottom: 2rem; background: rgba(255,255,255,0.02); padding: 6px; border-radius: 12px; border: 1px solid var(--border); }
+    .tab-btn { flex: 1; padding: 12px; border: none; background: transparent; color: var(--text-muted); font-weight: 600; border-radius: 8px; cursor: pointer; transition: 0.2s; font-family: 'Inter', sans-serif; }
+    .tab-btn:hover { color: var(--text-main); background: rgba(255,255,255,0.05); }
+    .tab-btn.active { color: var(--text-main); background: rgba(79, 195, 247, 0.15); box-shadow: 0 2px 10px rgba(0,0,0,0.2); }
+    
+    .tab-panel { display: none; animation: fade 0.3s; }
+    .tab-panel.active { display: block; }
+    @keyframes fade { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+    .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.5rem; margin-bottom: 1.5rem; }
+    .card-title { font-size: 0.9rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 1rem; }
+
+    .btn-train, .btn-predict { background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple)); border: none; padding: 12px 24px; border-radius: 8px; color: #000; font-weight: 700; cursor: pointer; transition: 0.2s; font-family: 'Inter', sans-serif; font-size: 0.9rem; }
+    .btn-train:hover, .btn-predict:hover { transform: translateY(-2px); box-shadow: 0 4px 15px rgba(79, 195, 247, 0.3); }
+    .btn-train:disabled, .btn-predict:disabled { opacity: 0.5; transform: none; box-shadow: none; cursor: not-allowed; }
+
+    .progress-wrap { height: 6px; background: rgba(255,255,255,0.05); border-radius: 3px; overflow: hidden; margin-top: 1rem; }
+    .progress-bar { height: 100%; background: linear-gradient(90deg, var(--accent-blue), var(--accent-purple)); width: 0%; transition: width 0.3s; }
+
+    .metrics-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; }
+    .metric-card { background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 12px; padding: 1rem; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .metric-card.quantum { background: rgba(179, 157, 219, 0.05); border-color: rgba(179, 157, 219, 0.2); }
+    .metric-label { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .metric-value { font-size: 1.5rem; font-weight: 800; font-family: 'JetBrains Mono', monospace; margin-top: 0.25rem; }
+    .metric-card:not(.quantum) .metric-value { color: var(--classical); }
+    .metric-card.quantum .metric-value { color: var(--quantum); }
+    .metric-chip { font-size: 0.65rem; background: rgba(105, 240, 174, 0.15); color: var(--accent-green); padding: 2px 6px; border-radius: 10px; margin-top: 0.5rem; }
+
+    .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem; }
+    .chart-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem; }
+    .chart-full { grid-column: 1 / -1; }
+    .chart-title { font-size: 0.85rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 1rem; border-bottom: 1px solid var(--border); padding-bottom: 0.5rem; }
+    .plotly-chart { height: 380px; width: 100%; }
+
+    .chat-layout { display: grid; grid-template-columns: 260px 1fr; gap: 1.5rem; height: 75vh; }
+    .chat-sidebar { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem; display: flex; flex-direction: column; gap: 0.5rem; overflow-y: auto; }
+    .quick-prompt { font-size: 0.8rem; padding: 10px; border-radius: 8px; background: rgba(255,255,255,0.03); border: 1px solid var(--border); cursor: pointer; transition: 0.2s; color: var(--text-main); }
+    .quick-prompt:hover { background: rgba(79, 195, 247, 0.1); border-color: rgba(79, 195, 247, 0.3); }
+
+    .chat-main { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); display: flex; flex-direction: column; overflow: hidden; }
+    .chat-header { padding: 1rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 0.75rem; background: rgba(5,8,16,0.5); }
+    .chat-avatar { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple)); display: flex; align-items: center; justify-content: center; font-size: 1.25rem; }
+    .chat-messages { flex: 1; padding: 1.5rem; overflow-y: auto; display: flex; flex-direction: column; gap: 1rem; }
+    
+    .msg { display: flex; gap: 1rem; max-width: 85%; }
+    .msg.user { align-self: flex-end; flex-direction: row-reverse; }
+    .msg-avatar { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .msg-avatar.bot { background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple)); color: #000; }
+    .msg-avatar.user-av { background: rgba(255,255,255,0.1); }
+    .msg-bubble { padding: 1rem 1.25rem; border-radius: 12px; font-size: 0.9rem; line-height: 1.5; background: rgba(255,255,255,0.05); }
+    .msg.user .msg-bubble { background: rgba(79, 195, 247, 0.15); border: 1px solid rgba(79, 195, 247, 0.3); border-top-right-radius: 4px; }
+    .msg.bot .msg-bubble { background: rgba(206, 147, 216, 0.1); border: 1px solid rgba(206, 147, 216, 0.2); border-top-left-radius: 4px; }
+
+    .chat-input-row { padding: 1rem; border-top: 1px solid var(--border); display: flex; gap: 0.5rem; background: rgba(5,8,16,0.5); }
+    .chat-input { flex: 1; background: rgba(255,255,255,0.05); border: 1px solid var(--border); border-radius: 8px; padding: 0 1rem; color: var(--text-main); font-size: 0.95rem; font-family: 'Inter', sans-serif; outline: none; }
+    .chat-input:focus { border-color: var(--accent-blue); }
+    .btn-send { background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple)); border: none; padding: 0 1.5rem; border-radius: 8px; color: #000; font-weight: 700; cursor: pointer; transition: 0.2s; }
+    .btn-send:hover { opacity: 0.9; }
+
+    .agent-layout { display: grid; grid-template-columns: 400px 1fr; gap: 1.5rem; }
+    .agent-form { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.5rem; }
+    .agent-result { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.5rem; }
+    .form-group { margin-bottom: 0.75rem; }
+    .form-label { display: block; font-size: 0.75rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; margin-bottom: 0.25rem; }
+    .form-input { width: 100%; padding: 8px 12px; background: rgba(255,255,255,0.05); border: 1px solid var(--border); border-radius: 6px; color: var(--text-main); font-family: 'Inter', sans-serif; }
+    .form-hint { font-size: 0.65rem; color: var(--text-muted); margin-top: 2px; }
+
+    /* ── OVERVIEW HERO ─────────────────────────────────────────── */
+    .hero {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 2rem;
+      display: flex;
+      align-items: center;
+      gap: 2rem;
+      background-image:
+        radial-gradient(ellipse 60% 80% at 90% 50%, rgba(179, 157, 219, 0.08) 0%, transparent 70%);
+    }
+
+    .hero-text {
+      flex: 1;
+    }
+
+    .hero-title {
+      font-size: 2rem;
+      font-weight: 900;
+      line-height: 1.2;
+      margin-bottom: 0.75rem;
+    }
+
+    .hero-title span {
+      background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero-desc {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      line-height: 1.7;
+      max-width: 600px;
+    }
+
+    .hero-visual {
+      flex-shrink: 0;
+      width: 180px;
+      height: 180px;
+      background: linear-gradient(135deg, rgba(79, 195, 247, 0.15), rgba(179, 157, 219, 0.15));
+      border-radius: 50%;
+      border: 1px solid rgba(79, 195, 247, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 5rem;
+      animation: float 4s ease-in-out infinite;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-12px); }
+    }
+
+    /* ── INFO GRID ─────────────────────────────────────────────── */
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 1rem;
+    }
+
+    .info-card {
+      background: var(--bg-glass);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem 1.2rem;
+    }
+
+    .info-num {
+      font-size: 1.6rem;
+      font-weight: 800;
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--accent-blue);
+    }
+
+    .info-lbl {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    /* ── COMPARISON TABLE ──────────────────────────────────────── */
+    .comp-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+    }
+
+    .comp-table th {
+      padding: 10px 16px;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .comp-table td {
+      padding: 12px 16px;
+      font-size: 0.875rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    }
+
+    .comp-table tr:last-child td { border-bottom: none; }
+    .comp-table tr:hover td { background: rgba(255, 255, 255, 0.03); }
+
+    .badge-classical {
+      background: rgba(79, 195, 247, 0.15);
+      color: var(--classical);
+      border: 1px solid rgba(79, 195, 247, 0.3);
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    .badge-quantum {
+      background: rgba(179, 157, 219, 0.15);
+      color: var(--quantum);
+      border: 1px solid rgba(179, 157, 219, 0.3);
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    /* ── LOADING SPINNER ───────────────────────────────────────── */
+    .spinner {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 3px solid rgba(79, 195, 247, 0.2);
+      border-top-color: var(--accent-blue);
+      animation: spin 0.8s linear infinite;
+      margin: 2rem auto;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .placeholder-msg {
+      text-align: center;
+      color: var(--text-muted);
+      padding: 3rem;
+      font-size: 0.9rem;
+    }
+
+    .placeholder-msg .big {
+      font-size: 3rem;
+      margin-bottom: 1rem;
+    }
+
+    /* ── QUANTUM BADGE ─────────────────────────────────────────── */
+    .quantum-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: rgba(179, 157, 219, 0.15);
+      border: 1px solid rgba(179, 157, 219, 0.3);
+      color: var(--quantum);
+      letter-spacing: 0.05em;
+    }
+
+    @media (max-width:900px) {
+      .charts-grid,
+      .agent-layout,
+      .chat-layout { grid-template-columns: 1fr; }
+      .chat-layout { height: auto; }
+      .hero { flex-direction: column; text-align: center; }
+      .hero-visual { display: none; }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ═══════════════════════════════════════════════════════════════ HEADER -->
+  <header>
+    <div class="header-inner" style="display:flex;width:100%;align-items:center;justify-content:space-between;">
+      <div style="display:flex;align-items:center;gap:1rem">
+        <div class="logo">
+          <div class="logo-icon">🔬</div>
+          Brust Cancer Detection
+        </div>
+        <span class="header-badge">AI/ML DIAGNOSIS</span>
+      </div>
+      <div class="status-bar">
+        <div class="status-dot" id="statusDot"></div>
+        <span id="statusText">Initializing...</span>
+        <span class="quantum-badge" id="quantumBadge" style="display:none">⚛️ QUANTUM READY</span>
+        <button onclick="window.location.href='/dashboard'" style="padding:6px 12px;background:var(--accent-blue);color:#000;border:none;border-radius:8px;font-weight:bold;cursor:pointer;margin-left:15px">Login Dashboard ➔</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ═══════════════════════════════════════════════════════════════ APP -->
+  <div class="app-layout">
+
+    <!-- TABS -->
+    <div class="tabs-bar">
+      <button class="tab-btn active" onclick="switchTab('dashboard')" id="tab-dashboard">📊 Dashboard</button>
+      <button class="tab-btn" onclick="switchTab('charts')" id="tab-charts">📈 Analytics</button>
+      <button class="tab-btn" onclick="switchTab('chatbot')" id="tab-chatbot">🤖 AI Chatbot</button>
+      <button class="tab-btn" onclick="switchTab('agent')" id="tab-agent">🧠 AI Agent</button>
+    </div>
+
+    <!-- ══════════════════════════════════════════ TAB: DASHBOARD -->
+    <div class="tab-panel active" id="panel-dashboard">
+
+      <!-- Hero -->
+      <div class="hero" style="margin-bottom:1.5rem">
+        <div class="hero-text">
+          <div class="hero-title">Advanced <span>Quantum & AI/ML</span><br>Cancer Detection</div>
+          <div class="hero-desc">
+            A powerful combination of <strong>Quantum Computing</strong> and <strong>AI/ML (Generative AI)</strong>.
+            This hybrid pipeline combines <strong>ZZFeatureMap</strong> quantum kernels with classical RBF-SVM and Google Gemini AI for superior breast cancer classification and natural language patient assistance.
+            Powered by <strong>Qiskit</strong>, <strong>scikit-learn</strong>, and <strong>Google Gemini AI</strong>.
+          </div>
+          <div style="margin-top:1.25rem;display:flex;gap:0.75rem;flex-wrap:wrap">
+            <button class="btn-train" id="trainBtn" onclick="startTraining()">🚀 Train Models</button>
+            <div style="display:flex;align-items:center;gap:0.5rem;color:var(--text-muted);font-size:0.85rem"
+              id="trainingStatus"></div>
+          </div>
+          <div class="progress-wrap" id="progressWrap" style="display:none">
+            <div class="progress-bar" id="progressBar" style="width:0%"></div>
+          </div>
+        </div>
+        <div class="hero-visual">🧬</div>
+      </div>
+
+      <!-- Dataset Info -->
+      <div class="card" style="margin-bottom:1.5rem" id="dataInfo">
+        <div class="card-title">📂 Dataset Overview — Wisconsin Breast Cancer</div>
+        <div class="info-grid" id="infoGrid">
+          <div class="info-card">
+            <div class="info-num">569</div>
+            <div class="info-lbl">Total Samples</div>
+          </div>
+          <div class="info-card">
+            <div class="info-num">30</div>
+            <div class="info-lbl">Features</div>
+          </div>
+          <div class="info-card">
+            <div class="info-num">212</div>
+            <div class="info-lbl">Malignant Cases</div>
+          </div>
+          <div class="info-card">
+            <div class="info-num">357</div>
+            <div class="info-lbl">Benign Cases</div>
+          </div>
+          <div class="info-card">
+            <div class="info-num">2</div>
+            <div class="info-lbl">PCA Components</div>
+          </div>
+          <div class="info-card">
+            <div class="info-num">80/20</div>
+            <div class="info-lbl">Train/Test Split</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Metrics Cards -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-bottom:1.5rem">
+        <!-- Classical -->
+        <div class="card">
+          <div class="card-title">🔵 Classical SVM (RBF Kernel)</div>
+          <div class="metrics-grid" id="classicalMetrics">
+            <div class="placeholder-msg" style="padding:1rem;grid-column:1/-1">
+              <div>Train models to see results</div>
+            </div>
+          </div>
+        </div>
+        <!-- Quantum -->
+        <div class="card">
+          <div class="card-title">🟣 Quantum-Enhanced SVM (ZZFeatureMap)</div>
+          <div class="metrics-grid" id="quantumMetrics">
+            <div class="placeholder-msg" style="padding:1rem;grid-column:1/-1">
+              <div>Train models to see results</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Comparison Table -->
+      <div class="card" id="compSection" style="display:none">
+        <div class="card-title">⚖️ Side-by-Side Model Comparison</div>
+        <table class="comp-table" id="compTable">
+          <thead>
+            <tr>
+              <th>Metric</th>
+              <th><span class="badge-classical">Classical SVM</span></th>
+              <th><span class="badge-quantum">Quantum SVM</span></th>
+              <th>Winner</th>
+            </tr>
+          </thead>
+          <tbody id="compBody"></tbody>
+        </table>
+      </div>
+
+    </div>
+
+    <!-- ══════════════════════════════════════════ TAB: ANALYTICS -->
+    <div class="tab-panel" id="panel-charts">
+      <div id="chartsNotReady" class="placeholder-msg">
+        <div class="big">📊</div>
+        <div>Train the models first to see analytics.</div>
+        <button class="btn-train" style="margin-top:1rem" onclick="startTraining()">🚀 Train Models</button>
+      </div>
+      <div id="chartsContent" style="display:none">
+        <!-- Row 1 -->
+        <div class="charts-grid" style="margin-bottom:1.5rem">
+          <div class="chart-card">
+            <div class="chart-title">📊 Class Distribution</div>
+            <div id="chartDist" class="plotly-chart"></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-title">📉 Feature Importance (Correlation)</div>
+            <div id="chartFeatures" class="plotly-chart"></div>
+          </div>
+        </div>
+        <!-- Row 2 -->
+        <div class="charts-grid" style="margin-bottom:1.5rem">
+          <div class="chart-card">
+            <div class="chart-title">📈 Performance Metrics Comparison</div>
+            <div id="chartMetrics" class="plotly-chart"></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-title">🔵 ROC Curve (Classical SVM)</div>
+            <div id="chartROC" class="plotly-chart"></div>
+          </div>
+        </div>
+        <!-- Row 3 -->
+        <div class="charts-grid" style="margin-bottom:1.5rem">
+          <div class="chart-card chart-full">
+            <div class="chart-title">🟪 Confusion Matrices</div>
+            <div id="chartCM" class="plotly-chart"></div>
+          </div>
+        </div>
+        <!-- Row 4 -->
+        <div class="charts-grid" style="margin-bottom:1.5rem">
+          <div class="chart-card">
+            <div class="chart-title">📐 PCA Feature Space (2D)</div>
+            <div id="chartPCA" class="plotly-chart"></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-title">🔄 5-Fold Cross-Validation</div>
+            <div id="chartCV" class="plotly-chart"></div>
+          </div>
+        </div>
+        <!-- Row 5 -->
+        <div class="chart-card" style="margin-bottom:1.5rem">
+          <div class="chart-title">📉 Learning Curves</div>
+          <div id="chartLC" class="plotly-chart"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════ TAB: CHATBOT -->
+    <div class="tab-panel" id="panel-chatbot">
+      <div class="chat-layout">
+        <!-- Sidebar -->
+        <div class="chat-sidebar">
+          <div
+            style="font-size:0.8rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.08em">
+            Quick Questions</div>
+          <div class="quick-prompt" onclick="sendQuick('What is Quantum SVM?')">⚛️ What is Quantum SVM?</div>
+          <div class="quick-prompt" onclick="sendQuick('Show model accuracy')">📊 Show model accuracy</div>
+          <div class="quick-prompt" onclick="sendQuick('Explain the dataset')">📂 Explain the dataset</div>
+          <div class="quick-prompt" onclick="sendQuick('What is ZZFeatureMap?')">🔬 What is ZZFeatureMap?</div>
+          <div class="quick-prompt" onclick="sendQuick('Explain PCA reduction')">📐 Explain PCA reduction</div>
+          <div class="quick-prompt" onclick="sendQuick('What is ROC AUC score?')">📈 What is ROC AUC?</div>
+          <div class="quick-prompt" onclick="sendQuick('Feature importance for cancer?')">🧬 Feature importance</div>
+          <div class="quick-prompt" onclick="sendQuick('How to predict breast cancer?')">🔍 How to predict?</div>
+          <div class="quick-prompt" onclick="sendQuick('What is cross validation?')">🔄 Cross-validation</div>
+          <div class="quick-prompt" onclick="sendQuick('Explain confusion matrix')">🟪 Confusion matrix</div>
+          <div
+            style="margin-top:auto;padding:0.75rem;background:rgba(79,195,247,0.08);border-radius:10px;border:1px solid rgba(79,195,247,0.2)">
+            <div style="font-size:0.72rem;font-weight:700;color:var(--accent-blue);margin-bottom:4px">Brust Cancer Detection v2.0
+            </div>
+            <div style="font-size:0.7rem;color:var(--text-muted)">Powered by Qiskit + scikit-learn + Gemini</div>
+          </div>
+        </div>
+        <!-- Chat Main -->
+        <div class="chat-main">
+          <div class="chat-header">
+            <div class="chat-avatar">🤖</div>
+            <div>
+              <div style="font-weight:700;font-size:0.95rem">Brust Cancer Detection Assistant</div>
+              <div style="font-size:0.75rem;color:var(--accent-green)">● Online — Ready to help</div>
+            </div>
+          </div>
+          <div class="chat-messages" id="chatMessages">
+            <div class="msg bot">
+              <div class="msg-avatar bot">🤖</div>
+              <div class="msg-bubble">
+                👋 Hello! I'm <strong>Brust Cancer Detection Assistant</strong>.<br><br>
+                I can explain <strong>Quantum SVM</strong>, <strong>ZZFeatureMap</strong>, model performance metrics,
+                dataset features, or help interpret any results.<br><br>
+                Try asking: <em>"What is Quantum SVM?"</em> or <em>"Show model accuracy"</em>
+              </div>
+            </div>
+          </div>
+          <div class="chat-input-row">
+            <input type="text" class="chat-input" id="chatInput"
+              placeholder="Ask about Quantum SVM, breast cancer, model accuracy..."
+              onkeydown="if(event.key==='Enter') sendChat()" />
+            <button class="btn-send" onclick="sendChat()">Send ✈️</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════ TAB: AI AGENT -->
+    <div class="tab-panel" id="panel-agent">
+      <div class="agent-layout">
+        <!-- Form -->
+        <div class="agent-form">
+          <div style="margin-bottom:1.5rem">
+            <div style="font-size:1.1rem;font-weight:800;margin-bottom:0.4rem">🧠 AI Agent — Patient Analysis</div>
+            <div style="font-size:0.82rem;color:var(--text-muted);line-height:1.6">
+              Enter patient feature values below. The AI agent will validate, preprocess, and predict cancer type with
+              recommendations.
+            </div>
+          </div>
+          <div id="featureForm">
+            <div class="spinner"></div>
+          </div>
+          <button class="btn-predict" onclick="runAgent()" id="agentBtn">
+            🔍 Analyze Patient Data
+          </button>
+        </div>
+        <!-- Result -->
+        <div class="agent-result" id="agentResult">
+          <div class="placeholder-msg">
+            <div class="big">🧠</div>
+            <div style="font-size:0.95rem;font-weight:600;margin-bottom:0.5rem">AI Agent Ready</div>
+            <div>Enter patient data on the left and click <strong>Analyze</strong> to get a prediction with clinical
+              recommendations.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /app-layout -->
+
+  <!-- ═══════════════════════════════════════════════════════════════ SCRIPTS -->
+  <script>
+    // ═══════════════════════════════════════════════════════════════════════════
+    //  STATE
+    // ═══════════════════════════════════════════════════════════════════════════
+    let modelReady = false;
+    let pollingInterval = null;
+
+    // ═══════════════════════════════════════════════════════════════════════════
+    //  TABS
+    // ═══════════════════════════════════════════════════════════════════════════
+    function switchTab(name) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('panel-' + name).classList.add('active');
+      document.getElementById('tab-' + name).classList.add('active');
+      if (name === 'charts' && modelReady) loadAllCharts();
+      if (name === 'agent') loadAgentForm();
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════════
+    //  TRAINING
+    // ═══════════════════════════════════════════════════════════════════════════
+    async function startTraining() {
+      const btn = document.getElementById('trainBtn');
+      btn.disabled = true;
+      document.getElementById('progressWrap').style.display = 'block';
+      try {
+        const r = await fetch('/api/train', { method: 'POST' });
+        const d = await r.json();
+        startPolling();
+      } catch (e) {
+        console.error(e);
+        btn.disabled = false;
+      }
+    }
+
+    function startPolling() {
+      if (pollingInterval) clearInterval(pollingInterval);
+      pollingInterval = setInterval(pollStatus, 1500);
+    }
+
+    async function pollStatus() {
+      try {
+        const r = await fetch('/api/status');
+        const d = await r.json();
+        updateStatusUI(d);
+        if (d.status === 'ready') {
+          clearInterval(pollingInterval);
+          modelReady = true;
+          loadDashboardData();
+        } else if (d.status === 'error') {
+          clearInterval(pollingInterval);
+          document.getElementById('trainBtn').disabled = false;
+          setStatus('error', '❌ ' + d.message);
+        }
+        if (d.quantum_available) {
+          document.getElementById('quantumBadge').style.display = 'inline-flex';
+        }
+      } catch (e) { console.error(e); }
+    }
+
+    function updateStatusUI(d) {
+      const dot = document.getElementById('statusDot');
+      const text = document.getElementById('statusText');
+      const bar = document.getElementById('progressBar');
+      dot.className = 'status-dot ' + d.status;
+      text.textContent = d.message || d.status;
+      bar.style.width = d.progress + '%';
+      if (d.status === 'ready') {
+        document.getElementById('progressWrap').style.display = 'none';
+        document.getElementById('trainBtn').disabled = false;
+      }
+    }
+
+    function setStatus(status, msg) {
+      document.getElementById('statusDot').className = 'status-dot ' + status;
+      document.getElementById('statusText').textContent = msg;
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════════
+    //  DASHBOARD DATA
+    // ═══════════════════════════════════════════════════════════════════════════
+    async function loadDashboardData() {
+      try {
+        const r = await fetch('/api/results');
+        const d = await r.json();
+        renderMetrics(d.classical, 'classicalMetrics');
+        renderMetrics(d.quantum, 'quantumMetrics', true);
+        renderDataInfo(d.data_info);
+        renderCompTable(d.classical, d.quantum);
+        document.getElementById('compSection').style.display = 'block';
+      } catch (e) { console.error(e); }
+    }
+
+    function renderMetrics(data, containerId, isQuantum = false) {
+      const c = document.getElementById(containerId);
+      const css = isQuantum ? 'quantum' : '';
+      const fields = [
+        { key: 'accuracy', label: 'Accuracy', fmt: v => (v * 100).toFixed(2) + '%' },
+        { key: 'precision', label: 'Precision', fmt: v => (v * 100).toFixed(2) + '%' },
+        { key: 'recall', label: 'Recall', fmt: v => (v * 100).toFixed(2) + '%' },
+        { key: 'f1', label: 'F1-Score', fmt: v => (v * 100).toFixed(2) + '%' },
+      ];
+      if (!isQuantum && data.roc_auc) {
+        fields.push({ key: 'roc_auc', label: 'ROC AUC', fmt: v => v.toFixed(4) });
+        fields.push({ key: 'cv_mean', label: 'CV Mean', fmt: v => (v * 100).toFixed(2) + '%' });
+      }
+      c.innerHTML = fields.map(f => `
+    <div class="metric-card ${css}">
+      <div class="metric-label">${f.label}</div>
+      <div class="metric-value">${f.fmt(data[f.key])}</div>
+      <div class="metric-chip">✓ Computed</div>
+    </div>`).join('');
+    }
+
+    function renderDataInfo(info) {
+      document.getElementById('infoGrid').innerHTML = `
+    <div class="info-card"><div class="info-num">${info.total_samples}</div><div class="info-lbl">Total Samples</div></div>
+    <div class="info-card"><div class="info-num">${info.n_features}</div><div class="info-lbl">Features</div></div>
+    <div class="info-card"><div class="info-num">${info.malignant_count}</div><div class="info-lbl">Malignant</div></div>
+    <div class="info-card"><div class="info-num">${info.benign_count}</div><div class="info-lbl">Benign</div></div>
+    <div class="info-card"><div class="info-num">${info.train_size}</div><div class="info-lbl">Train Samples</div></div>
+    <div class="info-card"><div class="info-num">${info.test_size}</div><div class="info-lbl">Test Samples</div></div>
+    <div class="info-card"><div class="info-num">${(info.pca_explained[0] * 100).toFixed(1)}%</div><div class="info-lbl">PC1 Variance</div></div>
+    <div class="info-card"><div class="info-num">${(info.pca_explained[1] * 100).toFixed(1)}%</div><div class="info-lbl">PC2 Variance</div></div>
+  `;
+    }
+
+    function renderCompTable(c, q) {
+      const metrics = [
+        { name: 'Accuracy', c: c.accuracy, q: q.accuracy },
+        { name: 'Precision', c: c.precision, q: q.precision },
+        { name: 'Recall', c: c.recall, q: q.recall },
+        { name: 'F1-Score', c: c.f1, q: q.f1 },
+      ];
+      const rows = metrics.map(m => {
+        const winner = m.c >= m.q ? '🔵 Classical' : '🟣 Quantum';
+        return `<tr>
+      <td><strong>${m.name}</strong></td>
+      <td style="color:var(--classical);font-family:'JetBrains Mono',monospace">${(m.c * 100).toFixed(2)}%</td>
+      <td style="color:var(--quantum);font-family:'JetBrains Mono',monospace">${(m.q * 100).toFixed(2)}%</td>
+      <td>${winner}</td>
+    </tr>`;
+      }).join('');
+      document.getElementById('compBody').innerHTML = rows;
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════════
+    //  CHARTS
+    // ═══════════════════════════════════════════════════════════════════════════
+    let chartsLoaded = false;
+    async function loadAllCharts() {
+      if (chartsLoaded) return;
+      document.getElementById('chartsNotReady').style.display = 'none';
+      document.getElementById('chartsContent').style.display = 'block';
+
+      const charts = [
+        { url: '/api/chart/distribution', id: 'chartDist' },
+        { url: '/api/chart/feature_importance', id: 'chartFeatures' },
+        { url: '/api/chart/metrics', id: 'chartMetrics' },
+        { url: '/api/chart/roc', id: 'chartROC' },
+        { url: '/api/chart/confusion_matrix', id: 'chartCM' },
+        { url: '/api/chart/pca_scatter', id: 'chartPCA' },
+        { url: '/api/chart/cv_scores', id: 'chartCV' },
+        { url: '/api/chart/learning_curve', id: 'chartLC' },
+      ];
+
+      await Promise.all(charts.map(async ({ url, id }) => {
+        try {
+          const r = await fetch(url);
+          const d = await r.json();
+          if (d.plot) {
+            const fig = d.plot;
+            Plotly.newPlot(id, fig.data, fig.layout, {
+              responsive: true,
+              displayModeBar: true,
+              modeBarButtonsToRemove: ['lasso2d', 'select2d'],
+              displaylogo: false,
+              paper_bgcolor: 'transparent',
+              plot_bgcolor: 'transparent',
+            });
+          }
+        } catch (e) { console.error('Chart error', id, e); }
+      }));
+      chartsLoaded = true;
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════════
+    //  CHATBOT
+    // ═══════════════════════════════════════════════════════════════════════════
+    async function sendChat() {
+      const input = document.getElementById('chatInput');
+      const msg = input.value.trim();
+      if (!msg) return;
+      input.value = '';
+      appendMsg('user', msg);
+      appendMsg('bot', '<span style="color:var(--text-muted)">Thinking...</span>', true);
+      try {
+        const r = await fetch('/api/chatbot', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: msg })
+        });
+        const d = await r.json();
+        removeLoading();
+        appendMsg('bot', formatBotMsg(d.response));
+      } catch (e) {
+        removeLoading();
+        appendMsg('bot', '❌ Connection error. Please check if the server is running.');
+      }
+    }
+
+    function sendQuick(msg) {
+      document.getElementById('chatInput').value = msg;
+      sendChat();
+    }
+
+    function appendMsg(role, html, isLoading = false) {
+      const msgs = document.getElementById('chatMessages');
+      const div = document.createElement('div');
+      div.className = 'msg ' + role;
+      if (isLoading) div.id = 'loadingMsg';
+      const av = role === 'bot'
+        ? '<div class="msg-avatar bot">🤖</div>'
+        : '<div class="msg-avatar user-av">👤</div>';
+      div.innerHTML = av + `<div class="msg-bubble">${formatBotMsg(html)}</div>`;
+      msgs.appendChild(div);
+      msgs.scrollTop = msgs.scrollHeight;
+    }
+
+    function removeLoading() {
+      const el = document.getElementById('loadingMsg');
+      if (el) el.remove();
+    }
+
+    function formatBotMsg(text) {
+      return text
+        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*(.+?)\*/g, '<em>$1</em>')
+        .replace(/\n/g, '<br>');
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════════
+    //  AI AGENT
+    // ═══════════════════════════════════════════════════════════════════════════
+    let featureData = [];
+
+    async function loadAgentForm() {
+      if (featureData.length) return;
+      try {
+        const r = await fetch('/api/features');
+        const d = await r.json();
+        featureData = d.features;
+        renderAgentForm(d.features);
+      } catch (e) {
+        document.getElementById('featureForm').innerHTML =
+          '<div style="color:var(--accent-red)">Could not load features.</div>';
+      }
+    }
+
+    function renderAgentForm(features) {
+      const topFeatures = features.slice(0, 10); // show 10 key features
+      const html = topFeatures.map(f => `
+    <div class="form-group">
+      <label class="form-label" for="feat_${f.key}">${f.name}</label>
+      <input type="number" step="any" class="form-input"
+             id="feat_${f.key}" name="${f.key}"
+             value="${f.mean}" placeholder="${f.mean}"/>
+      <div class="form-hint">Range: ${f.min} – ${f.max} | Default: mean</div>
+    </div>
+  `).join('');
+      document.getElementById('featureForm').innerHTML = html;
+    }
+
+    async function runAgent() {
+      const btn = document.getElementById('agentBtn');
+      btn.disabled = true;
+      btn.textContent = '⏳ Analyzing...';
+
+      const payload = {};
+      document.querySelectorAll('#featureForm input').forEach(inp => {
+        if (inp.value) payload[inp.name] = parseFloat(inp.value);
+      });
+
+      const result = document.getElementById('agentResult');
+      result.innerHTML = '<div class="spinner"></div>';
+
+      try {
+        const r = await fetch('/api/doctor/predict', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ patient_id: 1, features: payload })
+        });
+        const d = await r.json();
+        renderAgentResult(d);
+      } catch (e) {
+        result.innerHTML = `<div style="color:var(--accent-red);padding:1rem">❌ Model predictions are being handled. Login to Dashboard to fully utilise user specific predictions.</div>`;
+      }
+
+      btn.disabled = false;
+      btn.textContent = '🔍 Analyze Patient Data';
+    }
+
+    function renderAgentResult(d) {
+      if (!d.prediction) {
+        document.getElementById('agentResult').innerHTML = `<div style="color:var(--accent-red);padding:1rem">❌ Unable to fetch prediction result. Model might not be ready or endpoint failed.</div>`;
+        return;
+      }
+      
+      const isMalignant = d.prediction_raw === 0;
+      const conf = (d.confidence * 100).toFixed(1);
+
+      document.getElementById('agentResult').innerHTML = `
+        <div style="font-size:1.5rem;font-weight:800;color:${isMalignant ? 'var(--accent-red)' : 'var(--accent-green)'};margin-bottom:1rem">
+          ${d.prediction} DIAGNOSIS
+        </div>
+        <div style="margin-bottom:1rem">Confidence: <strong>${conf}%</strong></div>
+        <div style="font-weight:600;margin-bottom:0.5rem">Recommendations:</div>
+        <ul style="padding-left:1.5rem;font-size:0.85rem;color:var(--text-muted)">
+          ${(d.recommendations||[]).map(x => `<li style="margin-bottom:0.4rem">${x}</li>`).join('')}
+        </ul>
+      `;
+    }
+
+    // Fire status poll on startup
+    pollStatus();
+  </script>
+</body>
+</html>

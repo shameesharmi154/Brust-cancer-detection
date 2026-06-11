@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Brust Cancer Detection — Login</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
+    rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #050810;
+      --card: rgba(13, 17, 35, 0.9);
+      --border: rgba(255, 255, 255, 0.08);
+      --blue: #4fc3f7;
+      --purple: #ce93d8;
+      --green: #69f0ae;
+      --red: #ef9a9a;
+      --text: #e8eaf0;
+      --muted: #7986a0;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      background-image: radial-gradient(ellipse 80% 60% at 20% 10%, rgba(79, 195, 247, 0.12) 0%, transparent 60%), radial-gradient(ellipse 60% 50% at 80% 90%, rgba(179, 157, 219, 0.10) 0%, transparent 60%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text);
+    }
+
+    .wrap {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      max-width: 1000px;
+      width: 100%;
+      margin: 1rem;
+      border-radius: 24px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      box-shadow: 0 0 80px rgba(79, 195, 247, 0.15);
+    }
+
+    .left {
+      background: linear-gradient(135deg, rgba(79, 195, 247, 0.15), rgba(179, 157, 219, 0.15));
+      padding: 3rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 2rem;
+    }
+
+    .left-icon {
+      font-size: 4rem;
+      animation: float 4s ease-in-out infinite;
+    }
+
+    @keyframes float {
+
+      0%,
+      100% {
+        transform: translateY(0)
+      }
+
+      50% {
+        transform: translateY(-12px)
+      }
+    }
+
+    .left h1 {
+      font-size: 2rem;
+      font-weight: 900;
+      line-height: 1.2;
+    }
+
+    .left h1 span {
+      background: linear-gradient(135deg, var(--blue), var(--purple));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .left p {
+      color: var(--muted);
+      font-size: 0.9rem;
+      line-height: 1.7;
+    }
+
+    .roles {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .role-item {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.75rem 1rem;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      font-size: 0.85rem;
+    }
+
+    .role-badge {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+    }
+
+    .role-badge.admin {
+      background: rgba(255, 213, 79, 0.2);
+    }
+
+    .role-badge.doctor {
+      background: rgba(79, 195, 247, 0.2);
+    }
+
+    .role-badge.staff {
+      background: rgba(105, 240, 174, 0.2);
+    }
+
+    .role-badge.patient {
+      background: rgba(206, 147, 216, 0.2);
+    }
+
+    .right {
+      background: var(--card);
+      backdrop-filter: blur(20px);
+      padding: 3rem;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 2rem;
+    }
+
+    .tab {
+      flex: 1;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.85rem;
+      font-family: 'Inter', sans-serif;
+      transition: .25s;
+    }
+
+    .tab.active {
+      background: linear-gradient(135deg, rgba(79, 195, 247, 0.2), rgba(179, 157, 219, 0.2));
+      color: var(--text);
+      border-color: rgba(79, 195, 247, 0.4);
+    }
+
+    .form-panel {
+      display: none;
+    }
+
+    .form-panel.active {
+      display: block;
+    }
+
+    .form-group {
+      margin-bottom: 1.25rem;
+    }
+
+    label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 0.4rem;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+    }
+
+    input,
+    select {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      color: var(--text);
+      font-size: 0.9rem;
+      outline: none;
+      transition: .25s;
+      font-family: 'Inter', sans-serif;
+    }
+
+    input:focus,
+    select:focus {
+      border-color: rgba(79, 195, 247, 0.5);
+      background: rgba(79, 195, 247, 0.05);
+    }
+
+    select option {
+      background: #0d1123;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 12px;
+      border-radius: 12px;
+      border: none;
+      cursor: pointer;
+      font-size: 1rem;
+      font-weight: 700;
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(135deg, var(--blue), var(--purple));
+      color: #050810;
+      transition: .25s;
+      box-shadow: 0 4px 20px rgba(79, 195, 247, 0.3);
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 30px rgba(79, 195, 247, 0.5);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .msg {
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      margin-bottom: 1rem;
+      display: none;
+    }
+
+    .msg.error {
+      background: rgba(239, 154, 154, 0.15);
+      border: 1px solid rgba(239, 154, 154, 0.3);
+      color: var(--red);
+    }
+
+    .msg.success {
+      background: rgba(105, 240, 174, 0.15);
+      border: 1px solid rgba(105, 240, 174, 0.3);
+      color: var(--green);
+    }
+
+    .demo-box {
+      margin-top: 1.5rem;
+      padding: 1rem;
+      border-radius: 10px;
+      background: rgba(79, 195, 247, 0.06);
+      border: 1px solid rgba(79, 195, 247, 0.2);
+    }
+
+    .demo-box h4 {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--blue);
+      text-transform: uppercase;
+      letter-spacing: .1em;
+      margin-bottom: 0.6rem;
+    }
+
+    .demo-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.4rem;
+    }
+
+    .demo-btn {
+      padding: 6px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 0.72rem;
+      font-family: 'Inter', sans-serif;
+      transition: .2s;
+      text-align: left;
+    }
+
+    .demo-btn:hover {
+      border-color: rgba(79, 195, 247, 0.4);
+      color: var(--blue);
+      background: rgba(79, 195, 247, 0.08);
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-weight: 800;
+      font-size: 1.1rem;
+      background: linear-gradient(135deg, var(--blue), var(--purple));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 2rem;
+    }
+
+    @media(max-width:700px) {
+      .wrap {
+        grid-template-columns: 1fr;
+      }
+
+      .left {
+        display: none;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <div class="left">
+      <div class="left-icon">🤖</div>
+      <div>
+        <h1>Advanced <span>Google Gemini AI</span><br>Breast Cancer Detection</h1>
+        <p style="margin-top:0.75rem">Powered by state-of-the-art Generative AI (Google Gemini 1.5 Flash) to provide highly accurate clinical insights, diagnostics explanation, and patient support.</p>
+      </div>
+      <div class="roles">
+        <div class="role-item">
+          <div class="role-badge admin">👑</div>
+          <div><strong>Admin</strong> — Manage users, view stats</div>
+        </div>
+        <div class="role-item">
+          <div class="role-badge doctor">🩺</div>
+          <div><strong>Doctor</strong> — Run predictions, manage patients</div>
+        </div>
+        <div class="role-item">
+          <div class="role-badge staff">🗂️</div>
+          <div><strong>Staff</strong> — Schedule appointments</div>
+        </div>
+        <div class="role-item">
+          <div class="role-badge patient">💊</div>
+          <div><strong>Patient</strong> — View reports, AI chatbot</div>
+        </div>
+      </div>
+    </div>
+    <div class="right">
+      <div class="logo"><span style="-webkit-text-fill-color:unset">🔬</span> Brust Cancer Detection</div>
+      <div class="tabs">
+        <button class="tab active" onclick="switchForm('login')">Sign In</button>
+        <button class="tab" onclick="switchForm('register')">Register</button>
+      </div>
+      <!-- Login -->
+      <div class="form-panel active" id="loginPanel">
+        <div class="msg" id="loginMsg"></div>
+        <div class="form-group"><label>Username</label><input id="loginUser" placeholder="Enter username"
+            autocomplete="username" /></div>
+        <div class="form-group"><label>Password</label><input id="loginPass" type="password"
+            placeholder="Enter password" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()" />
+        </div>
+        <button class="btn" onclick="doLogin()" id="loginBtn">🔐 Sign In</button>
+        <div class="demo-box">
+          <h4>Demo Credentials</h4>
+          <div class="demo-grid">
+            <button class="demo-btn" onclick="fillDemo('admin','Admin@123')">👑 Admin</button>
+            <button class="demo-btn" onclick="fillDemo('doctor1','Doctor@123')">🩺 Doctor</button>
+            <button class="demo-btn" onclick="fillDemo('staff1','Staff@123')">🗂️ Staff</button>
+            <button class="demo-btn" onclick="fillDemo('patient1','Patient@123')">💊 Patient</button>
+          </div>
+        </div>
+      </div>
+      <!-- Register -->
+      <div class="form-panel" id="registerPanel">
+        <div class="msg" id="regMsg"></div>
+        <div class="form-group"><label>Full Name</label><input id="regName" placeholder="Your full name" /></div>
+        <div class="form-group"><label>Username</label><input id="regUser" placeholder="Choose a username" /></div>
+        <div class="form-group"><label>Email</label><input id="regEmail" type="email" placeholder="your@email.com" />
+        </div>
+        <div class="form-group"><label>Phone</label><input id="regPhone" placeholder="+91-XXXXXXXXXX" /></div>
+        <div class="form-group"><label>Role</label>
+          <select id="regRole">
+            <option value="patient">Patient</option>
+            <option value="doctor">Doctor</option>
+            <option value="staff">Staff</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Preferred Language</label>
+          <select id="regLang">
+            <option value="en">English</option>
+            <option value="hi">हिंदी</option>
+            <option value="te">తెలుగు</option>
+            <option value="ta">தமிழ்</option>
+            <option value="es">Español</option>
+            <option value="fr">Français</option>
+            <option value="ar">العربية</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Password</label><input id="regPass" type="password"
+            placeholder="Min 8 characters" /></div>
+        <button class="btn" onclick="doRegister()" id="regBtn">✅ Create Account</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    function switchForm(tab) {
+      document.querySelectorAll('.tab').forEach((t, i) => t.classList.toggle('active', i === (tab === 'login' ? 0 : 1)));
+      document.getElementById('loginPanel').classList.toggle('active', tab === 'login');
+      document.getElementById('registerPanel').classList.toggle('active', tab === 'register');
+    }
+    function showMsg(id, text, type = 'error') {
+      const el = document.getElementById(id);
+      el.textContent = text; el.className = 'msg ' + type; el.style.display = 'block';
+      setTimeout(() => { el.style.display = 'none'; }, 4000);
+    }
+    function fillDemo(u, p) {
+      document.getElementById('loginUser').value = u;
+      document.getElementById('loginPass').value = p;
+    }
+    async function doLogin() {
+      const btn = document.getElementById('loginBtn');
+      const u = document.getElementById('loginUser').value.trim();
+      const p = document.getElementById('loginPass').value;
+      if (!u || !p) { showMsg('loginMsg', 'Please fill all fields'); return; }
+      btn.disabled = true; btn.textContent = 'Signing in...';
+      try {
+        const r = await fetch('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: u, password: p }) });
+        const d = await r.json();
+        if (!r.ok) { showMsg('loginMsg', d.error || 'Login failed'); return; }
+        window.location.href = '/dashboard';
+      } catch (e) { showMsg('loginMsg', 'Connection error'); }
+      finally { btn.disabled = false; btn.textContent = '🔐 Sign In'; }
+    }
+    async function doRegister() {
+      const btn = document.getElementById('regBtn');
+      const body = {
+        full_name: document.getElementById('regName').value.trim(),
+        username: document.getElementById('regUser').value.trim(),
+        email: document.getElementById('regEmail').value.trim(),
+        phone: document.getElementById('regPhone').value.trim(),
+        role: document.getElementById('regRole').value,
+        language: document.getElementById('regLang').value,
+        password: document.getElementById('regPass').value
+      };
+      if (!body.full_name || !body.username || !body.email || !body.password) { showMsg('regMsg', 'Please fill all required fields'); return; }
+      if (body.password.length < 6) { showMsg('regMsg', 'Password must be at least 6 characters'); return; }
+      btn.disabled = true; btn.textContent = 'Creating account...';
+      try {
+        const r = await fetch('/api/auth/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        const d = await r.json();
+        if (!r.ok) { showMsg('regMsg', d.error || 'Registration failed'); return; }
+        showMsg('regMsg', 'Account created! Please sign in.', 'success');
+        setTimeout(() => switchForm('login'), 2000);
+      } catch (e) { showMsg('regMsg', 'Connection error'); }
+      finally { btn.disabled = false; btn.textContent = '✅ Create Account'; }
+    }
+    // Check if already logged in
+    (async () => {
+      const r = await fetch('/api/auth/me').catch(() => null);
+      if (r && r.ok) window.location.href = '/dashboard';
+    })();
+  </script>
+</body>
+
+</html>
